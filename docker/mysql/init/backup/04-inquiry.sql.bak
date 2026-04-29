@@ -1,0 +1,121 @@
+-- ==========================================
+-- 云山科技 InquirySystem - 运输询价与报价模块表结构
+-- ==========================================
+
+USE `manus_uat`;
+
+-- ------------------------------------------
+-- 1. 运输询价单主表
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_sheet` (
+  `id` bigint(64) NOT NULL COMMENT '主键',
+  `tenant_id` varchar(12) DEFAULT NULL COMMENT '租户ID',
+  `sheet_no` varchar(50) NOT NULL COMMENT '询价单编号',
+  `title` varchar(200) NOT NULL COMMENT '询价标题',
+  `inquiry_type` tinyint(1) DEFAULT '1' COMMENT '询价方式：1邀请询价 2公开询价 3竞价',
+  `origin_province` varchar(50) NOT NULL COMMENT '出发省',
+  `origin_city` varchar(50) NOT NULL COMMENT '出发市',
+  `origin_address` varchar(255) DEFAULT NULL COMMENT '出发详细地址',
+  `dest_province` varchar(50) NOT NULL COMMENT '目的省',
+  `dest_city` varchar(50) NOT NULL COMMENT '目的市',
+  `dest_address` varchar(255) DEFAULT NULL COMMENT '目的详细地址',
+  `pickup_time` datetime DEFAULT NULL COMMENT '期望提货时间',
+  `quote_deadline` datetime NOT NULL COMMENT '报价截止时间',
+  `delivery_type` tinyint(1) DEFAULT '2' COMMENT '时效等级：1经济 2标准 3特快 4冷链',
+  `is_fragile` tinyint(1) DEFAULT '0' COMMENT '是否易碎',
+  `need_delivery` tinyint(1) DEFAULT '0' COMMENT '是否送货上门',
+  `insured_amount` decimal(18,4) DEFAULT NULL COMMENT '保价金额',
+  `total_weight` decimal(10,3) DEFAULT NULL COMMENT '总重量(kg)',
+  `total_volume` decimal(10,4) DEFAULT NULL COMMENT '总体积(m³)',
+  `status` tinyint(1) DEFAULT '1' COMMENT '状态：1草稿 2待审批 3审批通过 4询价中 5报价截止 6比价中 7已中标 8已驳回 9已流标 10已废标 11已生成订单',
+  `remark` text COMMENT '备注',
+  `create_user` bigint(64) DEFAULT NULL COMMENT '创建人',
+  `create_dept` bigint(64) DEFAULT NULL COMMENT '创建部门',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_user` bigint(64) DEFAULT NULL COMMENT '修改人',
+  `update_time` datetime DEFAULT NULL COMMENT '修改时间',
+  `is_deleted` tinyint(1) DEFAULT '0' COMMENT '是否已删除，1-是，0-否',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_yc_inquiry_sheet_no` (`sheet_no`),
+  KEY `idx_yc_inquiry_sheet_status` (`status`),
+  KEY `idx_yc_inquiry_sheet_create_user` (`create_user`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='运输询价单主表';
+
+-- ------------------------------------------
+-- 2. 运输询价单货品明细表
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_sheet_detail` (
+  `id` bigint(64) NOT NULL COMMENT '主键',
+  `sheet_id` bigint(64) NOT NULL COMMENT '询价单ID',
+  `goods_id` bigint(64) NOT NULL COMMENT '货品ID',
+  `quantity` decimal(18,4) NOT NULL COMMENT '数量',
+  `unit` varchar(20) NOT NULL COMMENT '单位',
+  `weight` decimal(10,3) DEFAULT NULL COMMENT '行重量(kg)',
+  `volume` decimal(10,4) DEFAULT NULL COMMENT '行体积(m³)',
+  `remark` varchar(500) DEFAULT NULL COMMENT '行备注',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_time` datetime DEFAULT NULL COMMENT '修改时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_yc_inquiry_sheet_detail_sheet_id` (`sheet_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='运输询价单货品明细表';
+
+-- ------------------------------------------
+-- 3. 运输询价单邀请承运商关联表
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_sheet_carrier` (
+  `id` bigint(64) NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `sheet_id` bigint(64) NOT NULL COMMENT '询价单ID',
+  `carrier_id` bigint(64) NOT NULL COMMENT '承运商ID',
+  `invite_status` tinyint(1) DEFAULT '1' COMMENT '邀请状态：1待确认 2已确认 3已拒绝',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_yc_inquiry_sheet_carrier` (`sheet_id`, `carrier_id`),
+  KEY `idx_yc_inquiry_sheet_carrier_carrier_id` (`carrier_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='运输询价单邀请承运商关联表';
+
+-- ------------------------------------------
+-- 4. 承运商运费报价主表
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_quote` (
+  `id` bigint(64) NOT NULL COMMENT '主键',
+  `tenant_id` varchar(12) DEFAULT NULL COMMENT '租户ID',
+  `sheet_id` bigint(64) NOT NULL COMMENT '询价单ID',
+  `carrier_id` bigint(64) NOT NULL COMMENT '承运商ID',
+  `base_freight` decimal(18,4) NOT NULL COMMENT '基础运费',
+  `fuel_surcharge` decimal(18,4) DEFAULT NULL COMMENT '燃油附加费',
+  `insurance_fee` decimal(18,4) DEFAULT NULL COMMENT '保价费',
+  `delivery_fee` decimal(18,4) DEFAULT NULL COMMENT '送货上门费',
+  `temp_control_fee` decimal(18,4) DEFAULT NULL COMMENT '温控附加费',
+  `fragile_fee` decimal(18,4) DEFAULT NULL COMMENT '易碎品附加费',
+  `remote_fee` decimal(18,4) DEFAULT NULL COMMENT '偏远地区附加费',
+  `other_fee` decimal(18,4) DEFAULT NULL COMMENT '其他费用',
+  `other_fee_name` varchar(50) DEFAULT NULL COMMENT '其他费用名称',
+  `total_amount` decimal(18,4) NOT NULL COMMENT '运费总价',
+  `tax_rate` decimal(5,2) DEFAULT NULL COMMENT '税率',
+  `transit_time` int(11) DEFAULT NULL COMMENT '承诺时效(小时)',
+  `remark` text COMMENT '报价备注',
+  `status` tinyint(1) DEFAULT '1' COMMENT '状态：1草稿 2已提交 3已撤回 4已中标',
+  `quote_time` datetime DEFAULT NULL COMMENT '报价时间',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_time` datetime DEFAULT NULL COMMENT '修改时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_yc_inquiry_quote_sheet_carrier` (`sheet_id`, `carrier_id`),
+  KEY `idx_yc_inquiry_quote_carrier_id` (`carrier_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='承运商运费报价主表';
+
+-- ------------------------------------------
+-- 5. 承运商运费报价明细表（预留扩展）
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_quote_detail` (
+  `id` bigint(64) NOT NULL COMMENT '主键',
+  `quote_id` bigint(64) NOT NULL COMMENT '报价主表ID',
+  `sheet_detail_id` bigint(64) NOT NULL COMMENT '询价单明细ID',
+  `unit_price` decimal(18,4) DEFAULT NULL COMMENT '单价',
+  `quantity` decimal(18,4) DEFAULT NULL COMMENT '数量',
+  `total_price` decimal(18,4) DEFAULT NULL COMMENT '行总价',
+  `remark` varchar(500) DEFAULT NULL COMMENT '行备注',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_time` datetime DEFAULT NULL COMMENT '修改时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_yc_inquiry_quote_detail_quote_id` (`quote_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='承运商运费报价明细表';

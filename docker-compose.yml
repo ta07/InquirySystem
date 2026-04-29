@@ -1,0 +1,172 @@
+﻿services:
+  # ============================================================
+  # MySQL 5.7 - 数据库服务
+  # ============================================================
+  mysql:
+    image: mysql:5.7
+    container_name: yskc-mysql
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: manus_uat
+      MYSQL_USER: manusai
+      MYSQL_PASSWORD: manus@2024!!
+      TZ: Asia/Shanghai
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-time-zone=+08:00
+      --lower-case-table-names=1
+      --innodb-large-prefix=on
+      --innodb-file-format=barracuda
+      --innodb-file-per-table=on
+      --skip-character-set-client-handshake
+    networks:
+      - yskc-dev
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================
+  # Redis - 缓存服务
+  # ============================================================
+  redis:
+    image: redis:7-alpine
+    container_name: yskc-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+      - ./docker/redis/redis.conf:/usr/local/etc/redis/redis.conf
+    command: redis-server /usr/local/etc/redis/redis.conf
+    networks:
+      - yskc-dev
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================
+  # RabbitMQ - 消息队列（按需启用）
+  # ============================================================
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: yskc-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin123
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - yskc-dev
+
+  # ============================================================
+  # Java 8 + Maven 后端开发容器
+  # 用法: docker compose run --rm maven mvn clean package
+  # ============================================================
+  maven:
+    image: maven:3.9-eclipse-temurin-8
+    container_name: yskc-maven
+    volumes:
+      - .:/workspace
+      - maven_repo:/root/.m2
+      - ./docker/maven/settings.xml:/root/.m2/settings.xml:ro
+    working_dir: /workspace
+    environment:
+      - TZ=Asia/Shanghai
+      - MAVEN_OPTS=-Xms512m -Xmx2g
+    networks:
+      - yskc-dev
+    command: ["tail", "-f", "/dev/null"]
+    profiles: ["dev"]
+
+  # ============================================================
+  # Node.js 20 前端开发容器
+  # 用法: docker compose run --rm node pnpm install
+  # ============================================================
+  node:
+    image: node:20-slim
+    container_name: yskc-node
+    volumes:
+      - .:/workspace
+      - npm_cache:/root/.npm
+      - pnpm_store:/root/.local/share/pnpm/store
+    working_dir: /workspace
+    environment:
+      - TZ=Asia/Shanghai
+      - NODE_OPTIONS=--max-old-space-size=4096
+    networks:
+      - yskc-dev
+    command: ["tail", "-f", "/dev/null"]
+    profiles: ["dev"]
+
+  # ============================================================
+  # Nginx - 前端托管 + API 反向代理
+  # ============================================================
+  nginx:
+    image: nginx:alpine
+    container_name: yskc-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./docker/nginx/conf.d/prod.conf:/etc/nginx/conf.d/default.conf
+      - ./inquiry-system-web/dist:/usr/share/nginx/html
+    networks:
+      - yskc-dev
+    depends_on:
+      - app
+
+  # ============================================================
+  # 后端 API 应用
+  # ============================================================
+  app:
+    build:
+      context: ./inquiry-system-api
+      dockerfile: Dockerfile
+    container_name: yskc-inquiry-api
+    restart: unless-stopped
+    ports:
+      - "8003:8003"
+    environment:
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_USERNAME=manusai
+      - DB_PASSWORD=manus@2024!!
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_DB=7
+      - TZ=Asia/Shanghai
+    networks:
+      - yskc-dev
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
+  redis_data:
+  rabbitmq_data:
+  maven_repo:
+  npm_cache:
+  pnpm_store:
+
+networks:
+  yskc-dev:
+    driver: bridge

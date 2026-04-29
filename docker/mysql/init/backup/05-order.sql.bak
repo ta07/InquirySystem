@@ -1,0 +1,61 @@
+-- ==========================================
+-- 云山科技 InquirySystem - 中标与运输订单模块表结构
+-- ==========================================
+
+USE `manus_uat`;
+
+-- ------------------------------------------
+-- 1. 中标结果表
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_bid_result` (
+  `id` bigint(64) NOT NULL COMMENT '主键',
+  `tenant_id` varchar(12) DEFAULT NULL COMMENT '租户ID',
+  `sheet_id` bigint(64) NOT NULL COMMENT '询价单ID',
+  `quote_id` bigint(64) NOT NULL COMMENT '中标报价ID',
+  `bid_amount` decimal(18,4) NOT NULL COMMENT '中标金额',
+  `bid_reason` varchar(500) DEFAULT NULL COMMENT '选标原因',
+  `bid_time` datetime DEFAULT NULL COMMENT '中标时间',
+  `create_user` bigint(64) DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_yc_inquiry_bid_result_sheet_id` (`sheet_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='中标结果表';
+
+-- ------------------------------------------
+-- 2. 运输订单主表
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_transport_order` (
+  `id` bigint(64) NOT NULL COMMENT '主键',
+  `tenant_id` varchar(12) DEFAULT NULL COMMENT '租户ID',
+  `order_no` varchar(50) NOT NULL COMMENT '订单编号',
+  `sheet_id` bigint(64) NOT NULL COMMENT '来源询价单ID',
+  `carrier_id` bigint(64) NOT NULL COMMENT '承运商ID',
+  `total_amount` decimal(18,4) NOT NULL COMMENT '订单总运费',
+  `status` tinyint(1) DEFAULT '1' COMMENT '状态：1待确认 2已确认 3已提货 4运输中 5已签收 6已关闭',
+  `pickup_time` datetime DEFAULT NULL COMMENT '实际提货时间',
+  `sign_time` datetime DEFAULT NULL COMMENT '签收时间',
+  `tracking_no` varchar(100) DEFAULT NULL COMMENT '物流跟踪号',
+  `remark` text COMMENT '备注',
+  `create_user` bigint(64) DEFAULT NULL COMMENT '创建人',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_user` bigint(64) DEFAULT NULL COMMENT '修改人',
+  `update_time` datetime DEFAULT NULL COMMENT '修改时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_yc_inquiry_transport_order_no` (`order_no`),
+  KEY `idx_yc_inquiry_transport_order_sheet_id` (`sheet_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='运输订单主表';
+
+-- ------------------------------------------
+-- 3. 运输订单明细表
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_transport_order_detail` (
+  `id` bigint(64) NOT NULL COMMENT '主键',
+  `order_id` bigint(64) NOT NULL COMMENT '订单ID',
+  `goods_id` bigint(64) NOT NULL COMMENT '货品ID',
+  `quantity` decimal(18,4) NOT NULL COMMENT '数量',
+  `weight` decimal(10,3) DEFAULT NULL COMMENT '重量(kg)',
+  `volume` decimal(10,4) DEFAULT NULL COMMENT '体积(m³)',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_yc_inquiry_transport_order_detail_order_id` (`order_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='运输订单明细表';

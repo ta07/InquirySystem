@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    dynamic:
+      datasource:
+        master:
+          url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/manus_uat?useSSL=false&useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&transformedBitIsBoolean=true&serverTimezone=GMT%2B8&nullCatalogMeansCurrent=true&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+          username: ${DB_USERNAME:manusai}
+          password: ${DB_PASSWORD:manus@2024!!}

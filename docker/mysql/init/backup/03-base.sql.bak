@@ -1,0 +1,134 @@
+-- ==========================================
+-- 云山科技 InquirySystem - 基础数据模块表结构
+-- 货品管理 + 承运商管理（含运力）
+-- ==========================================
+
+USE `manus_uat`;
+
+-- ------------------------------------------
+-- 1. 货品分类表
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_goods_category` (
+  `id` bigint(64) NOT NULL COMMENT '主键',
+  `tenant_id` varchar(12) DEFAULT NULL COMMENT '租户ID',
+  `parent_id` bigint(64) DEFAULT '0' COMMENT '父分类ID',
+  `category_code` varchar(50) NOT NULL COMMENT '分类编码',
+  `category_name` varchar(50) NOT NULL COMMENT '分类名称',
+  `sort` int(11) DEFAULT '0' COMMENT '排序',
+  `create_user` bigint(64) DEFAULT NULL COMMENT '创建人',
+  `create_dept` bigint(64) DEFAULT NULL COMMENT '创建部门',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_user` bigint(64) DEFAULT NULL COMMENT '修改人',
+  `update_time` datetime DEFAULT NULL COMMENT '修改时间',
+  `status` tinyint(1) DEFAULT '1' COMMENT '状态，1-有效，0-无效',
+  `is_deleted` tinyint(1) DEFAULT '0' COMMENT '是否已删除，1-是，0-否',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_yc_inquiry_goods_category_code` (`category_code`),
+  KEY `idx_yc_inquiry_goods_category_parent_id` (`parent_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='货品分类表';
+
+-- ------------------------------------------
+-- 2. 货品主数据表（化妆品电商仓储）
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_goods` (
+  `id` bigint(64) NOT NULL COMMENT '主键',
+  `tenant_id` varchar(12) DEFAULT NULL COMMENT '租户ID',
+  `goods_code` varchar(50) NOT NULL COMMENT '货品编码',
+  `goods_name` varchar(100) NOT NULL COMMENT '货品名称',
+  `category_id` bigint(64) NOT NULL COMMENT '分类ID',
+  `brand` varchar(50) DEFAULT NULL COMMENT '品牌',
+  `spec` varchar(255) DEFAULT NULL COMMENT '规格型号',
+  `unit` varchar(20) NOT NULL COMMENT '计量单位',
+  `weight` decimal(10,3) DEFAULT NULL COMMENT '单件重量(kg)',
+  `volume` decimal(10,4) DEFAULT NULL COMMENT '单件体积(m³)',
+  `is_fragile` tinyint(1) DEFAULT '0' COMMENT '是否易碎品 1是 0否',
+  `is_liquid` tinyint(1) DEFAULT '0' COMMENT '是否液体 1是 0否',
+  `storage_temp` varchar(20) DEFAULT NULL COMMENT '存储温度要求',
+  `reference_price` decimal(18,4) DEFAULT NULL COMMENT '参考单价',
+  `description` text COMMENT '货品描述',
+  `image_url` varchar(500) DEFAULT NULL COMMENT '货品图片',
+  `create_user` bigint(64) DEFAULT NULL COMMENT '创建人',
+  `create_dept` bigint(64) DEFAULT NULL COMMENT '创建部门',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_user` bigint(64) DEFAULT NULL COMMENT '修改人',
+  `update_time` datetime DEFAULT NULL COMMENT '修改时间',
+  `status` tinyint(1) DEFAULT '1' COMMENT '状态，1-有效，0-无效',
+  `is_deleted` tinyint(1) DEFAULT '0' COMMENT '是否已删除，1-是，0-否',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_yc_inquiry_goods_code` (`goods_code`),
+  KEY `idx_yc_inquiry_goods_category_id` (`category_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='货品主数据表';
+
+-- ------------------------------------------
+-- 3. 承运商主数据表
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_carrier` (
+  `id` bigint(64) NOT NULL COMMENT '主键',
+  `tenant_id` varchar(12) DEFAULT NULL COMMENT '租户ID',
+  `carrier_code` varchar(50) NOT NULL COMMENT '承运商编码',
+  `carrier_name` varchar(100) NOT NULL COMMENT '承运商名称',
+  `carrier_type` tinyint(1) DEFAULT '1' COMMENT '类型：1专线物流 2快递 3三方平台 4个体司机',
+  `credit_code` varchar(50) DEFAULT NULL COMMENT '统一社会信用代码',
+  `contact_name` varchar(50) DEFAULT NULL COMMENT '联系人',
+  `contact_phone` varchar(20) DEFAULT NULL COMMENT '联系人电话',
+  `address` varchar(255) DEFAULT NULL COMMENT '地址',
+  `bank_name` varchar(100) DEFAULT NULL COMMENT '开户行',
+  `bank_account` varchar(50) DEFAULT NULL COMMENT '银行账号',
+  `qualification_url` varchar(500) DEFAULT NULL COMMENT '资质附件URL',
+  `cooperation_status` tinyint(1) DEFAULT '1' COMMENT '合作状态：1潜在 2合作中 3暂停 4黑名单',
+  `rating` varchar(10) DEFAULT NULL COMMENT '评级 A/B/C/D',
+  `ontime_rate` decimal(5,2) DEFAULT NULL COMMENT '历史准时率(%)',
+  `damage_rate` decimal(5,2) DEFAULT NULL COMMENT '历史货损率(%)',
+  `create_user` bigint(64) DEFAULT NULL COMMENT '创建人',
+  `create_dept` bigint(64) DEFAULT NULL COMMENT '创建部门',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_user` bigint(64) DEFAULT NULL COMMENT '修改人',
+  `update_time` datetime DEFAULT NULL COMMENT '修改时间',
+  `status` tinyint(1) DEFAULT '1' COMMENT '状态，1-有效，0-无效',
+  `is_deleted` tinyint(1) DEFAULT '0' COMMENT '是否已删除，1-是，0-否',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_yc_inquiry_carrier_code` (`carrier_code`),
+  KEY `idx_yc_inquiry_carrier_cooperation_status` (`cooperation_status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='承运商主数据表';
+
+-- ------------------------------------------
+-- 4. 承运商车辆档案表（运力管理）
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_carrier_vehicle` (
+  `id` bigint(64) NOT NULL COMMENT '主键',
+  `carrier_id` bigint(64) NOT NULL COMMENT '承运商ID',
+  `plate_number` varchar(20) NOT NULL COMMENT '车牌号',
+  `vehicle_type` varchar(50) NOT NULL COMMENT '车型',
+  `load_capacity` decimal(10,3) DEFAULT NULL COMMENT '载重(kg)',
+  `volume_capacity` decimal(10,4) DEFAULT NULL COMMENT '容积(m³)',
+  `vehicle_status` tinyint(1) DEFAULT '1' COMMENT '车辆状态：1可用 2维修中 3已报废',
+  `remark` varchar(500) DEFAULT NULL COMMENT '备注',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_time` datetime DEFAULT NULL COMMENT '修改时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_yc_inquiry_carrier_vehicle_plate` (`plate_number`),
+  KEY `idx_yc_inquiry_carrier_vehicle_carrier_id` (`carrier_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='承运商车辆档案表';
+
+-- ------------------------------------------
+-- 5. 承运商线路覆盖表
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_carrier_route` (
+  `id` bigint(64) NOT NULL COMMENT '主键',
+  `carrier_id` bigint(64) NOT NULL COMMENT '承运商ID',
+  `origin_province` varchar(50) NOT NULL COMMENT '出发省',
+  `origin_city` varchar(50) NOT NULL COMMENT '出发市',
+  `origin_district` varchar(50) DEFAULT NULL COMMENT '出发区/县',
+  `dest_province` varchar(50) NOT NULL COMMENT '目的省',
+  `dest_city` varchar(50) NOT NULL COMMENT '目的市',
+  `dest_district` varchar(50) DEFAULT NULL COMMENT '目的区/县',
+  `transit_time` int(11) DEFAULT NULL COMMENT '时效(小时)',
+  `base_price` decimal(18,4) DEFAULT NULL COMMENT '线路基准价',
+  `is_default` tinyint(1) DEFAULT '0' COMMENT '是否默认线路',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_time` datetime DEFAULT NULL COMMENT '修改时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_yc_inquiry_carrier_route_carrier_id` (`carrier_id`),
+  KEY `idx_yc_inquiry_carrier_route_origin` (`origin_province`, `origin_city`),
+  KEY `idx_yc_inquiry_carrier_route_dest` (`dest_province`, `dest_city`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='承运商线路覆盖表';

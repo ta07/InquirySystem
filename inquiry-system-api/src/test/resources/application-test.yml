@@ -1,0 +1,92 @@
+server:
+  port: 8003
+  undertow:
+    io-threads: 16
+    worker-threads: 400
+    buffer-size: 1024
+    direct-buffers: true
+  servlet:
+    context-path: /api/
+
+spring:
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+  autoconfigure:
+    exclude: com.alibaba.druid.spring.boot.autoconfigure.DruidDataSourceAutoConfigure
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    dynamic:
+      primary: master
+      strict: false
+      datasource:
+        master:
+          url: jdbc:h2:mem:testdb;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE
+          driver-class-name: org.h2.Driver
+          username: sa
+          password:
+          druid:
+            validation-query: select 1
+            validation-query-timeout: 2000
+            initial-size: 1
+            max-active: 10
+            min-idle: 1
+            max-wait: 60000
+            test-on-borrow: false
+            test-on-return: false
+            test-while-idle: true
+  redis:
+    host: localhost
+    port: 6379
+    password:
+    database: 7
+    ssl: false
+    jedis:
+      pool:
+        max-active: 10
+        max-wait: -1ms
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 500MB
+
+mybatis-plus:
+  mapper-locations: classpath:top/yskc/inquiry/modules/**/mapper/*Mapper.xml
+  typeAliasesPackage: top.yskc.inquiry.**.entity
+  global-config:
+    banner: false
+    db-config:
+      id-type: ASSIGN_ID
+      insert-strategy: not_null
+      update-strategy: not_null
+      select-strategy: not_empty
+      table-underline: true
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: false
+
+knife4j:
+  enable: false
+
+sa-token:
+  token-name: Authorization
+  timeout: 2592000
+  is-concurrent: true
+  is-share: true
+  token-style: ticket
+  is-log: false
+
+inquiry:
+  sso:
+    enabled: false
+    portal-url:
+    app-id:
+    app-secret:
+    callback-url:
+    logout-url:
+
+logging:
+  level:
+    top.yskc.inquiry: debug

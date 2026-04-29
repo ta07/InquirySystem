@@ -1,0 +1,116 @@
+# ==========================================
+# 云山科技 - 询价系统后端配置
+# ==========================================
+
+server:
+  port: 8003
+  undertow:
+    io-threads: 16
+    worker-threads: 400
+    buffer-size: 1024
+    direct-buffers: true
+  servlet:
+    context-path: /api/
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+      force-response: true
+  compression:
+    enabled: true
+    min-response-size: 1
+    mime-types: application/json
+
+spring:
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+  autoconfigure:
+    exclude: com.alibaba.druid.spring.boot.autoconfigure.DruidDataSourceAutoConfigure
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    dynamic:
+      primary: master
+      strict: false
+      datasource:
+        master:
+          druid:
+            validation-query: select 1
+            validation-query-timeout: 2000
+            initial-size: 5
+            max-active: 200
+            min-idle: 5
+            max-wait: 60000
+            test-on-borrow: true
+            test-on-return: true
+            test-while-idle: true
+            keepAlive: true
+            time-between-eviction-runs-millis: 10000
+            min-evictable-idle-time-millis: 300000
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    database: ${REDIS_DB:7}
+    ssl: false
+    jedis:
+      pool:
+        max-active: 100
+        max-wait: -1ms
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 500MB
+
+# MyBatis-Plus
+mybatis-plus:
+  mapper-locations: classpath:top/yskc/inquiry/modules/**/mapper/*Mapper.xml
+  typeAliasesPackage: top.yskc.inquiry.**.entity
+  global-config:
+    banner: false
+    db-config:
+      id-type: ASSIGN_ID
+      insert-strategy: not_null
+      update-strategy: not_null
+      select-strategy: not_empty
+      table-underline: true
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: false
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# Knife4j
+knife4j:
+  enable: true
+  basic:
+    enable: false
+  setting:
+    language: zh-CN
+
+# Sa-Token
+sa-token:
+  token-name: Authorization
+  timeout: 2592000
+  is-concurrent: true
+  is-share: true
+  token-style: ticket
+  is-log: false
+
+# SSO 门户对接配置（真实值需由运维/管理员提供后填入）
+# 当前为占位配置，对接前请确认：VITE_APP_ID、门户地址、回调地址、密钥等
+inquiry:
+  sso:
+    enabled: false
+    portal-url: ${SSO_PORTAL_URL:}
+    app-id: ${SSO_APP_ID:}
+    app-secret: ${SSO_APP_SECRET:}
+    callback-url: ${SSO_CALLBACK_URL:}
+    logout-url: ${SSO_LOGOUT_URL:}
+
+# 日志
+logging:
+  level:
+    top.yskc.inquiry: debug

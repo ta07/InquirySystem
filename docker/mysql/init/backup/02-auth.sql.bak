@@ -1,0 +1,260 @@
+-- ==========================================
+-- 云山科技 InquirySystem - 权限管理模块表结构
+-- ==========================================
+
+USE `manus_uat`;
+
+-- 设置 InnoDB 大前缀支持（解决索引长度超限问题）
+SET GLOBAL innodb_large_prefix=ON;
+SET GLOBAL innodb_file_format=Barracuda;
+SET GLOBAL innodb_file_per_table=ON;
+
+-- 清理旧表（如已存在）
+DROP TABLE IF EXISTS `yc_inquiry_role_menu`;
+DROP TABLE IF EXISTS `yc_inquiry_user_role`;
+DROP TABLE IF EXISTS `yc_inquiry_menu`;
+DROP TABLE IF EXISTS `yc_inquiry_dept`;
+DROP TABLE IF EXISTS `yc_inquiry_role`;
+DROP TABLE IF EXISTS `yc_inquiry_user`;
+
+-- ------------------------------------------
+-- 1. 用户表
+-- ------------------------------------------
+CREATE TABLE `yc_inquiry_user` (
+  `id` bigint(64) NOT NULL COMMENT '主键',
+  `tenant_id` varchar(12) DEFAULT NULL COMMENT '租户ID',
+  `username` varchar(50) NOT NULL COMMENT '用户名',
+  `password` varchar(100) DEFAULT NULL COMMENT '密码',
+  `real_name` varchar(50) DEFAULT NULL COMMENT '真实姓名',
+  `phone` varchar(20) DEFAULT NULL COMMENT '手机号',
+  `email` varchar(100) DEFAULT NULL COMMENT '邮箱',
+  `avatar` varchar(500) DEFAULT NULL COMMENT '头像',
+  `dept_id` bigint(64) DEFAULT NULL COMMENT '所属部门ID',
+  `carrier_id` bigint(64) DEFAULT NULL COMMENT '关联承运商ID',
+  `portal_uid` varchar(64) DEFAULT NULL COMMENT '门户用户ID',
+  `create_user` bigint(64) DEFAULT NULL COMMENT '创建人',
+  `create_dept` bigint(64) DEFAULT NULL COMMENT '创建部门',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_user` bigint(64) DEFAULT NULL COMMENT '修改人',
+  `update_time` datetime DEFAULT NULL COMMENT '修改时间',
+  `status` tinyint(1) DEFAULT '1' COMMENT '状态，1-有效，0-无效',
+  `is_deleted` tinyint(1) DEFAULT '0' COMMENT '是否已删除，1-是，0-否',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_yc_inquiry_user_username` (`username`),
+  UNIQUE KEY `uk_yc_inquiry_user_phone` (`phone`),
+  UNIQUE KEY `uk_yc_inquiry_user_portal_uid` (`portal_uid`),
+  KEY `idx_yc_inquiry_user_tenant_id` (`tenant_id`),
+  KEY `idx_yc_inquiry_user_dept_id` (`dept_id`),
+  KEY `idx_yc_inquiry_user_carrier_id` (`carrier_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=COMPACT COMMENT='系统用户表';
+
+-- ------------------------------------------
+-- 2. 角色表
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_role` (
+  `id` bigint(64) NOT NULL COMMENT '主键',
+  `tenant_id` varchar(12) DEFAULT NULL COMMENT '租户ID',
+  `role_name` varchar(50) NOT NULL COMMENT '角色名称',
+  `role_code` varchar(50) NOT NULL COMMENT '角色编码',
+  `role_desc` varchar(255) DEFAULT NULL COMMENT '角色描述',
+  `role_sort` int(11) DEFAULT '0' COMMENT '角色排序',
+  `data_scope` tinyint(1) DEFAULT '1' COMMENT '数据权限范围：1-全部数据 2-本部门数据 3-本部门及子部门数据 4-仅本人数据 5-自定义数据',
+  `create_user` bigint(64) DEFAULT NULL COMMENT '创建人',
+  `create_dept` bigint(64) DEFAULT NULL COMMENT '创建部门',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_user` bigint(64) DEFAULT NULL COMMENT '修改人',
+  `update_time` datetime DEFAULT NULL COMMENT '修改时间',
+  `status` tinyint(1) DEFAULT '1' COMMENT '状态，1-有效，0-无效',
+  `is_deleted` tinyint(1) DEFAULT '0' COMMENT '是否已删除，1-是，0-否',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_yc_inquiry_role_code` (`role_code`),
+  KEY `idx_yc_inquiry_role_tenant_id` (`tenant_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=COMPACT COMMENT='角色表';
+
+-- ------------------------------------------
+-- 3. 菜单/权限表
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_menu` (
+  `id` bigint(64) NOT NULL COMMENT '主键',
+  `tenant_id` varchar(12) DEFAULT NULL COMMENT '租户ID',
+  `parent_id` bigint(64) DEFAULT '0' COMMENT '父菜单ID，0为顶级菜单',
+  `menu_name` varchar(50) NOT NULL COMMENT '菜单名称',
+  `menu_code` varchar(100) DEFAULT NULL COMMENT '菜单编码/权限标识，如 system:user:list',
+  `menu_type` tinyint(1) DEFAULT '1' COMMENT '菜单类型：1-目录 2-菜单 3-按钮',
+  `icon` varchar(100) DEFAULT NULL COMMENT '菜单图标',
+  `path` varchar(200) DEFAULT NULL COMMENT '路由路径',
+  `component` varchar(255) DEFAULT NULL COMMENT '组件路径',
+  `sort` int(11) DEFAULT '0' COMMENT '显示排序',
+  `hidden` tinyint(1) DEFAULT '0' COMMENT '是否隐藏：0-显示 1-隐藏',
+  `keep_alive` tinyint(1) DEFAULT '0' COMMENT '是否缓存：0-不缓存 1-缓存',
+  `create_user` bigint(64) DEFAULT NULL COMMENT '创建人',
+  `create_dept` bigint(64) DEFAULT NULL COMMENT '创建部门',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_user` bigint(64) DEFAULT NULL COMMENT '修改人',
+  `update_time` datetime DEFAULT NULL COMMENT '修改时间',
+  `status` tinyint(1) DEFAULT '1' COMMENT '状态，1-有效，0-无效',
+  `is_deleted` tinyint(1) DEFAULT '0' COMMENT '是否已删除，1-是，0-否',
+  PRIMARY KEY (`id`),
+  KEY `idx_yc_inquiry_menu_parent_id` (`parent_id`),
+  KEY `idx_yc_inquiry_menu_tenant_id` (`tenant_id`),
+  KEY `idx_yc_inquiry_menu_type` (`menu_type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=COMPACT COMMENT='菜单权限表';
+
+-- ------------------------------------------
+-- 4. 部门表
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_dept` (
+  `id` bigint(64) NOT NULL COMMENT '主键',
+  `tenant_id` varchar(12) DEFAULT NULL COMMENT '租户ID',
+  `parent_id` bigint(64) DEFAULT '0' COMMENT '父部门ID，0为顶级部门',
+  `dept_name` varchar(50) NOT NULL COMMENT '部门名称',
+  `dept_code` varchar(50) DEFAULT NULL COMMENT '部门编码',
+  `sort` int(11) DEFAULT '0' COMMENT '显示排序',
+  `create_user` bigint(64) DEFAULT NULL COMMENT '创建人',
+  `create_dept` bigint(64) DEFAULT NULL COMMENT '创建部门',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_user` bigint(64) DEFAULT NULL COMMENT '修改人',
+  `update_time` datetime DEFAULT NULL COMMENT '修改时间',
+  `status` tinyint(1) DEFAULT '1' COMMENT '状态，1-有效，0-无效',
+  `is_deleted` tinyint(1) DEFAULT '0' COMMENT '是否已删除，1-是，0-否',
+  PRIMARY KEY (`id`),
+  KEY `idx_yc_inquiry_dept_parent_id` (`parent_id`),
+  KEY `idx_yc_inquiry_dept_tenant_id` (`tenant_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=COMPACT COMMENT='部门表';
+
+-- ------------------------------------------
+-- 5. 用户角色关联表
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_user_role` (
+  `id` bigint(64) NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `user_id` bigint(64) NOT NULL COMMENT '用户ID',
+  `role_id` bigint(64) NOT NULL COMMENT '角色ID',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_yc_inquiry_user_role` (`user_id`, `role_id`),
+  KEY `idx_yc_inquiry_user_role_user_id` (`user_id`),
+  KEY `idx_yc_inquiry_user_role_role_id` (`role_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=COMPACT COMMENT='用户角色关联表';
+
+-- ------------------------------------------
+-- 6. 角色菜单关联表
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS `yc_inquiry_role_menu` (
+  `id` bigint(64) NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `role_id` bigint(64) NOT NULL COMMENT '角色ID',
+  `menu_id` bigint(64) NOT NULL COMMENT '菜单ID',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_yc_inquiry_role_menu` (`role_id`, `menu_id`),
+  KEY `idx_yc_inquiry_role_menu_role_id` (`role_id`),
+  KEY `idx_yc_inquiry_role_menu_menu_id` (`menu_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=COMPACT COMMENT='角色菜单关联表';
+
+-- ------------------------------------------
+-- 初始化数据
+-- ------------------------------------------
+
+-- 初始化部门
+INSERT INTO `yc_inquiry_dept` (`id`, `dept_name`, `dept_code`, `sort`, `status`, `is_deleted`) VALUES
+(1, '云山科技', 'YSKC', 1, 1, 0),
+(2, '研发中心', 'RD', 2, 1, 0),
+(3, '采购部', 'PURCHASE', 3, 1, 0),
+(4, '财务部', 'FINANCE', 4, 1, 0)
+ON DUPLICATE KEY UPDATE `dept_name` = VALUES(`dept_name`);
+
+-- 初始化角色
+INSERT INTO `yc_inquiry_role` (`id`, `role_name`, `role_code`, `role_desc`, `role_sort`, `data_scope`, `status`, `is_deleted`) VALUES
+(1, '超级管理员', 'super_admin', '系统超级管理员，拥有所有权限', 1, 1, 1, 0),
+(2, '采购经理', 'purchase_manager', '负责采购业务管理', 2, 3, 1, 0),
+(3, '采购专员', 'purchase_specialist', '执行采购业务', 3, 4, 1, 0),
+(4, '供应商', 'supplier', '外部供应商账号', 4, 4, 1, 0)
+ON DUPLICATE KEY UPDATE `role_name` = VALUES(`role_name`);
+
+-- 初始化管理员用户（密码: admin123，使用BCrypt加密）
+INSERT INTO `yc_inquiry_user` (`id`, `username`, `password`, `real_name`, `phone`, `email`, `dept_id`, `status`, `is_deleted`) VALUES
+(1, 'admin', '$2a$10$ZQBCMSvSzy5EDZyEX1k16eWgT64q0AZ.Ju19dXsPM9u9TycmxnSfW', '系统管理员', '13800138000', 'admin@yskc.cn', 1, 1, 0)
+ON DUPLICATE KEY UPDATE `username` = VALUES(`username`);
+
+-- 初始化用户角色关联
+INSERT INTO `yc_inquiry_user_role` (`id`, `user_id`, `role_id`) VALUES
+(1, 1, 1)
+ON DUPLICATE KEY UPDATE `user_id` = VALUES(`user_id`);
+
+-- 初始化菜单数据
+INSERT INTO `yc_inquiry_menu` (`id`, `parent_id`, `menu_name`, `menu_code`, `menu_type`, `icon`, `path`, `component`, `sort`, `hidden`, `status`, `is_deleted`) VALUES
+-- 系统管理
+(1, 0, '系统管理', 'system', 1, 'Setting', '/system', NULL, 100, 0, 1, 0),
+(2, 1, '用户管理', 'system:user:list', 2, 'UserFilled', '/system/user', 'system/user/index', 1, 0, 1, 0),
+(3, 2, '用户新增', 'system:user:create', 3, NULL, NULL, NULL, 1, 0, 1, 0),
+(4, 2, '用户编辑', 'system:user:update', 3, NULL, NULL, NULL, 2, 0, 1, 0),
+(5, 2, '用户删除', 'system:user:delete', 3, NULL, NULL, NULL, 3, 0, 1, 0),
+(6, 1, '角色管理', 'system:role:list', 2, 'RoleFilled', '/system/role', 'system/role/index', 2, 0, 1, 0),
+(7, 6, '角色新增', 'system:role:create', 3, NULL, NULL, NULL, 1, 0, 1, 0),
+(8, 6, '角色编辑', 'system:role:update', 3, NULL, NULL, NULL, 2, 0, 1, 0),
+(9, 6, '角色删除', 'system:role:delete', 3, NULL, NULL, NULL, 3, 0, 1, 0),
+(10, 1, '菜单管理', 'system:menu:list', 2, 'Menu', '/system/menu', 'system/menu/index', 3, 0, 1, 0),
+(11, 10, '菜单新增', 'system:menu:create', 3, NULL, NULL, NULL, 1, 0, 1, 0),
+(12, 10, '菜单编辑', 'system:menu:update', 3, NULL, NULL, NULL, 2, 0, 1, 0),
+(13, 10, '菜单删除', 'system:menu:delete', 3, NULL, NULL, NULL, 3, 0, 1, 0),
+(14, 1, '部门管理', 'system:dept:list', 2, 'OfficeBuilding', '/system/dept', 'system/dept/index', 4, 0, 1, 0),
+(15, 14, '部门新增', 'system:dept:create', 3, NULL, NULL, NULL, 1, 0, 1, 0),
+(16, 14, '部门编辑', 'system:dept:update', 3, NULL, NULL, NULL, 2, 0, 1, 0),
+(17, 14, '部门删除', 'system:dept:delete', 3, NULL, NULL, NULL, 3, 0, 1, 0),
+(18, 1, '操作日志', 'system:log:list', 2, 'Document', '/system/log', 'system/log/index', 5, 0, 1, 0),
+(19, 18, '日志删除', 'system:log:delete', 3, NULL, NULL, NULL, 1, 0, 1, 0),
+(20, 18, '日志清空', 'system:log:clear', 3, NULL, NULL, NULL, 2, 0, 1, 0),
+
+-- 业务模块
+(50, 0, '基础数据', 'base', 1, 'DataAnalysis', '/base', NULL, 200, 0, 1, 0),
+(51, 50, '货品管理', 'base:goods:list', 2, 'GoodsFilled', '/base/goods', 'base/goods/index', 1, 0, 1, 0),
+(52, 51, '货品新增', 'base:goods:create', 3, NULL, NULL, NULL, 1, 0, 1, 0),
+(53, 51, '货品编辑', 'base:goods:update', 3, NULL, NULL, NULL, 2, 0, 1, 0),
+(54, 51, '货品删除', 'base:goods:delete', 3, NULL, NULL, NULL, 3, 0, 1, 0),
+(55, 50, '货品分类', 'base:goods-category:list', 2, 'FolderOpened', '/base/goods-category', 'base/goods-category/index', 2, 0, 1, 0),
+(56, 55, '分类新增', 'base:goods-category:create', 3, NULL, NULL, NULL, 1, 0, 1, 0),
+(57, 55, '分类编辑', 'base:goods-category:update', 3, NULL, NULL, NULL, 2, 0, 1, 0),
+(58, 55, '分类删除', 'base:goods-category:delete', 3, NULL, NULL, NULL, 3, 0, 1, 0),
+(59, 50, '承运商管理', 'base:carrier:list', 2, 'Shop', '/base/carrier', 'base/carrier/index', 3, 0, 1, 0),
+(60, 59, '承运商新增', 'base:carrier:create', 3, NULL, NULL, NULL, 1, 0, 1, 0),
+(61, 59, '承运商编辑', 'base:carrier:update', 3, NULL, NULL, NULL, 2, 0, 1, 0),
+(62, 59, '承运商删除', 'base:carrier:delete', 3, NULL, NULL, NULL, 3, 0, 1, 0),
+(63, 59, '车辆列表', 'base:carrier:vehicle:list', 3, NULL, NULL, NULL, 4, 0, 1, 0),
+(64, 59, '车辆新增', 'base:carrier:vehicle:create', 3, NULL, NULL, NULL, 5, 0, 1, 0),
+(65, 59, '车辆编辑', 'base:carrier:vehicle:update', 3, NULL, NULL, NULL, 6, 0, 1, 0),
+(66, 59, '车辆删除', 'base:carrier:vehicle:delete', 3, NULL, NULL, NULL, 7, 0, 1, 0),
+(67, 59, '线路列表', 'base:carrier:route:list', 3, NULL, NULL, NULL, 8, 0, 1, 0),
+(68, 59, '线路新增', 'base:carrier:route:create', 3, NULL, NULL, NULL, 9, 0, 1, 0),
+(69, 59, '线路编辑', 'base:carrier:route:update', 3, NULL, NULL, NULL, 10, 0, 1, 0),
+(70, 59, '线路删除', 'base:carrier:route:delete', 3, NULL, NULL, NULL, 11, 0, 1, 0),
+
+(100, 0, '询价管理', 'inquiry', 1, 'DocumentChecked', '/inquiry', NULL, 300, 0, 1, 0),
+(101, 100, '询价单', 'inquiry:sheet:list', 2, 'Document', '/inquiry/sheet', 'inquiry/sheet/index', 1, 0, 1, 0),
+(102, 101, '询价单新增', 'inquiry:sheet:create', 3, NULL, NULL, NULL, 1, 0, 1, 0),
+(103, 101, '询价单编辑', 'inquiry:sheet:update', 3, NULL, NULL, NULL, 2, 0, 1, 0),
+(104, 101, '询价单删除', 'inquiry:sheet:delete', 3, NULL, NULL, NULL, 3, 0, 1, 0),
+(105, 101, '提交审批', 'inquiry:sheet:submit', 3, NULL, NULL, NULL, 4, 0, 1, 0),
+(106, 101, '审批通过/驳回', 'inquiry:sheet:approve', 3, NULL, NULL, NULL, 5, 0, 1, 0),
+(107, 101, '发布询价', 'inquiry:sheet:publish', 3, NULL, NULL, NULL, 6, 0, 1, 0),
+(108, 101, '截止报价', 'inquiry:sheet:close', 3, NULL, NULL, NULL, 7, 0, 1, 0),
+(109, 101, '废标', 'inquiry:sheet:abort', 3, NULL, NULL, NULL, 8, 0, 1, 0),
+(110, 100, '报价管理', 'inquiry:quote:list', 2, 'Money', '/inquiry/quote', 'inquiry/quote/index', 2, 0, 1, 0),
+(111, 110, '我的询价', 'inquiry:quote:my-sheets', 3, NULL, NULL, NULL, 1, 0, 1, 0),
+(112, 110, '提交报价', 'inquiry:quote:submit', 3, NULL, NULL, NULL, 2, 0, 1, 0),
+(113, 110, '修改报价', 'inquiry:quote:update', 3, NULL, NULL, NULL, 3, 0, 1, 0),
+(114, 110, '撤回报价', 'inquiry:quote:withdraw', 3, NULL, NULL, NULL, 4, 0, 1, 0),
+(115, 100, '比价分析', 'inquiry:compare:list', 2, 'DataLine', '/inquiry/compare', 'inquiry/compare/index', 3, 0, 1, 0),
+(116, 115, '查看比价', 'inquiry:compare:view', 3, NULL, NULL, NULL, 1, 0, 1, 0),
+(117, 100, '中标管理', 'inquiry:bid:list', 2, 'TrophyBase', '/inquiry/bid', 'inquiry/bid/index', 4, 0, 1, 0),
+(118, 117, '中标详情', 'inquiry:bid:detail', 3, NULL, NULL, NULL, 1, 0, 1, 0),
+(119, 117, '选标', 'inquiry:bid:select', 3, NULL, NULL, NULL, 2, 0, 1, 0),
+
+(150, 0, '采购订单', 'order', 1, 'List', '/order', NULL, 400, 0, 1, 0),
+(151, 150, '订单管理', 'order:manage:list', 2, 'DocumentCopy', '/order/manage', 'order/manage/index', 1, 0, 1, 0),
+(152, 151, '订单新增', 'order:manage:create', 3, NULL, NULL, NULL, 1, 0, 1, 0),
+(153, 151, '订单编辑', 'order:manage:update', 3, NULL, NULL, NULL, 2, 0, 1, 0),
+(154, 151, '订单删除', 'order:manage:delete', 3, NULL, NULL, NULL, 3, 0, 1, 0)
+ON DUPLICATE KEY UPDATE `menu_name` = VALUES(`menu_name`);
+
+-- 超级管理员关联所有菜单
+INSERT INTO `yc_inquiry_role_menu` (`role_id`, `menu_id`)
+SELECT 1, `id` FROM `yc_inquiry_menu` WHERE `status` = 1 AND `is_deleted` = 0;

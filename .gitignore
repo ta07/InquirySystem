@@ -1,0 +1,36 @@
+# Dependencies
+inquiry-system-web/node_modules/
+inquiry-system-api/target/
+
+# Build outputs
+inquiry-system-web/dist/
+inquiry-system-api/target/
+*.jar
+*.war
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Temp
+tmp/
+nul
+
+# Misc
+*.swp
+*.swo
+*~
